@@ -10,7 +10,7 @@ from typing import Any
 
 import torch
 from torchvision.transforms.functional import InterpolationMode, resize
-from transformers import AutoProcessor
+from transformers import AutoImageProcessor, AutoVideoProcessor, Cosmos3EdgeProcessor
 from transformers.models.qwen2_vl.image_processing_qwen2_vl import smart_resize
 
 from alpamayo2_edge.chat_template import (
@@ -57,9 +57,14 @@ def get_processor(tokenizer: Any, model_config: Any) -> Any:
     checkpoint = resolve_checkpoint_name_or_path(model_config)
     if checkpoint is None:
         raise ValueError("model_config must include a checkpoint path or vlm_name_or_path")
-    processor = AutoProcessor.from_pretrained(checkpoint, fix_mistral_regex=True)
-    processor.tokenizer = tokenizer
-    return processor
+    # AutoProcessor would also load the tokenizer again, which takes more than a second.
+    settings, _ = Cosmos3EdgeProcessor.get_processor_dict(checkpoint)
+    return Cosmos3EdgeProcessor(
+        AutoImageProcessor.from_pretrained(checkpoint),
+        tokenizer,
+        AutoVideoProcessor.from_pretrained(checkpoint),
+        chat_template=settings.get("chat_template"),
+    )
 
 
 def _normalize_patches(patches: torch.Tensor, image_processor: Any) -> torch.Tensor:

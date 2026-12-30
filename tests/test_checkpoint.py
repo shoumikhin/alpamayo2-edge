@@ -69,6 +69,7 @@ def test_trainer_checkpoint_loads_with_unified_processor_configuration(tmp_path,
     from tokenizers.models import WordLevel
     from transformers import (
         AutoProcessor,
+        AutoTokenizer,
         Cosmos3EdgeConfig,
         Cosmos3EdgeImageProcessor,
         Cosmos3EdgeProcessor,
@@ -79,6 +80,7 @@ def test_trainer_checkpoint_loads_with_unified_processor_configuration(tmp_path,
     )
 
     from alpamayo2_edge.config import Alpamayo2EdgeConfig
+    from alpamayo2_edge.helper import get_processor
     from alpamayo2_edge.models.alpamayo2_edge import Alpamayo2Edge
 
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
@@ -164,3 +166,7 @@ def test_trainer_checkpoint_loads_with_unified_processor_configuration(tmp_path,
     restored = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
     assert restored.image_processor.size == {"shortest_edge": 784, "longest_edge": 3136}
     assert restored.chat_template == processor.chat_template
+    monkeypatch.setattr(AutoTokenizer, "from_pretrained", None)  # not loaded a second time
+    direct = get_processor(loaded.tokenizer, loaded.config)
+    assert direct.chat_template == restored.chat_template
+    assert direct.to_dict() == restored.to_dict()

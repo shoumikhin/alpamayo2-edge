@@ -43,7 +43,7 @@ See [Tests](README.md#tests) for optional checkpoint and GPU tests.
 Check Python code with Ruff. Check the diff for whitespace errors:
 
 ```bash
-ruff check src tests
+ruff check src tests examples
 git diff --check
 ```
 
